@@ -1,0 +1,8 @@
+__pycache__/
+venv/
+*.db
+*.db-*
+secret.key
+initial_credentials.txt
+build/
+.dart_tool/
