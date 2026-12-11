@@ -6,3 +6,5 @@ secret.key
 initial_credentials.txt
 build/
 .dart_tool/
+*.apk
+MK_Hotel.apk
