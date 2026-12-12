@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Illustration of dabo">
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#b7824e"/><stop offset="1" stop-color="#503628"/></linearGradient><radialGradient id="glow"><stop stop-color="#eed0a0" stop-opacity=".72"/><stop offset="1" stop-color="#d6a86e" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="420" fill="url(#bg)"/><ellipse cx="320" cy="210" rx="305" ry="205" fill="url(#glow)"/>
+<g filter="drop-shadow(0 15px 11px #24170d88)"><ellipse cx="320" cy="225" rx="205" ry="139" fill="#d99245" stroke="#f5d399" stroke-width="14"/><path d="M170 220 Q177 137 264 133 Q301 88 365 129 Q437 145 461 218 Q431 290 342 300 Q226 302 170 220Z" fill="#c87931"/><path d="M211 203 Q250 156 291 186 M319 153 Q358 165 373 203 M251 253 Q304 221 365 257" fill="none" stroke="#f1c777" stroke-width="13" stroke-linecap="round"/></g>
+<circle cx="60" cy="54" r="4" fill="#f7e4c1" opacity=".45"/><circle cx="582" cy="70" r="5" fill="#f7e4c1" opacity=".3"/><circle cx="72" cy="359" r="5" fill="#f7e4c1" opacity=".3"/><circle cx="570" cy="345" r="4" fill="#f7e4c1" opacity=".4"/>
+</svg>

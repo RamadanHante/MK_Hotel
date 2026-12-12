@@ -19,10 +19,10 @@ export default function DashboardPage() {
   useEffect(() => { kv.get(draftKey).then((d) => { if (d) setCombos(d); setLoaded(true); }); }, [draftKey]);
   useEffect(() => { if (loaded) kv.set(draftKey, combos); }, [combos, loaded, draftKey]);
 
-  const create = async () => {
+  const create = async (orderCombos = combos) => {
     const prices = Object.fromEntries(foods.map((f) => [f.id, f.price]));
     const outcome = await submit("create", {
-      payload: toPayload(combos), estimate: orderTotal(combos, (id) => prices[id] || 0),
+      payload: toPayload(orderCombos), estimate: orderTotal(orderCombos, (id) => prices[id] || 0),
     });
     if (outcome.status !== "rejected") {
       setCombos(emptyCombos());
@@ -37,41 +37,41 @@ export default function DashboardPage() {
     setTab("new");
   };
 
-  const waiting = items.filter((o) => o.status === "pending").length;
-  const value = items.reduce((sum, o) => sum + o.total, 0);
+  const startOrder = () => {
+    setTab("new");
+    requestAnimationFrame(() => document.getElementById("new-order")?.scrollIntoView({ behavior: "smooth" }));
+  };
+
+  const hasOrders = items.length > 0 || pending.length > 0;
 
   return (
-    <>
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "new"} onClick={() => setTab("new")}>New order</button>
-        <button role="tab" aria-selected={tab === "orders"} onClick={() => setTab("orders")}>
-          Orders ({items.length + pending.length})
-        </button>
-      </div>
-      <div className="dashboard">
-        <section className={`panel col-new ${tab === "new" ? "show" : ""}`}>
-          <h2>New order</h2>
-          {loaded && (
-            <CombinationBuilder foods={foods} combos={combos} onChange={setCombos} onSubmit={create}
-                                onCancel={() => { setCombos(emptyCombos()); setTab("orders"); }}
-                                submitLabel="Create Order" />
-          )}
-        </section>
-        <section className={`col-orders ${tab === "orders" ? "show" : ""}`}>
-          <div className="summary panel">
-            <h2>Active orders</h2>
-            <span><strong>{total}</strong> orders</span>
-            <span><strong>{waiting}</strong> pending</span>
-            <span><strong>{etb(value)}</strong> {total > items.length ? "shown" : "total"}</span>
+    <div className="dashboard">
+      <section id="new-order" className={`panel col-new create-order-panel ${tab === "new" ? "show" : ""}`}>
+        {loaded && (
+          <CombinationBuilder mode="create" foods={foods} combos={combos} onChange={setCombos} onSubmit={create}
+                              submitLabel="Create Order" />
+        )}
+      </section>
+      <section className={`col-orders ${tab === "orders" ? "show" : ""} ${!hasOrders ? "empty-orders" : ""}`}>
+        {hasOrders && (
+          <div className="orders-toolbar">
+            <button type="button" className="btn gold small" onClick={startOrder}>＋ New order</button>
           </div>
-          {stale && <p className="notice panel">Showing the last saved copy. {error}</p>}
-          <PendingList onRestore={restore} />
-          {loading && <p className="panel">Loading orders…</p>}
-          {!loading && !items.length && !pending.length && <p className="panel">No active orders yet.</p>}
-          <div className="order-grid">{items.map((o) => <OrderCard key={o.id} order={o} />)}</div>
-          {total > items.length && <p className="panel">Showing the newest {items.length}. See History for the rest.</p>}
-        </section>
-      </div>
-    </>
+        )}
+        {stale && <p className="notice panel">Showing the last saved copy. {error}</p>}
+        <PendingList onRestore={restore} />
+        {loading && <p className="panel">Loading orders…</p>}
+        {!loading && !items.length && !pending.length && (
+          <div className="empty-state panel">
+            <span className="empty-mark" aria-hidden="true">MK</span>
+            <h3>No active orders yet</h3>
+            <p className="muted">Start an order to add it to the shared board.</p>
+            <button type="button" className="btn primary" onClick={startOrder}>＋ Create first order</button>
+          </div>
+        )}
+        <div className="order-grid">{items.map((o) => <OrderCard key={o.id} order={o} />)}</div>
+        {total > items.length && <p className="panel">Showing the newest {items.length}. See History for the rest.</p>}
+      </section>
+    </div>
   );
 }

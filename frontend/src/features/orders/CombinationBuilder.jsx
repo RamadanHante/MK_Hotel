@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Modal from "../../components/Modal.jsx";
 import FoodPicker from "../foods/FoodPicker.jsx";
-import { comboTotal, lineTotal, orderTotal, problems, validQuantity, MAX_QUANTITY } from "../../utils/calc.js";
+import {
+  comboTotal, combinationsToSubmit, finishCombination, lineTotal, orderTotal, problems, validQuantity, MAX_QUANTITY,
+} from "../../utils/calc.js";
 import { etb } from "../../utils/format.js";
 
 export const emptyCombos = () => [{ lines: [] }];
@@ -9,17 +11,22 @@ export const emptyCombos = () => [{ lines: [] }];
 /**
  * foods: menu; kept: {food_id: {name, price}} snapshots when editing an existing order.
  */
-export default function CombinationBuilder({ foods, combos, onChange, onSubmit, onCancel, submitLabel, kept = {} }) {
+export default function CombinationBuilder({
+  mode = "edit", foods, combos, onChange, onSubmit, onCancel, submitLabel, kept = {},
+}) {
   const [picking, setPicking] = useState(null);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const submitting = useRef(false);
 
   const byId = Object.fromEntries(foods.map((f) => [f.id, f]));
   const priceOf = (id) => kept[id]?.price ?? byId[id]?.price ?? 0;
   const nameOf = (id) => kept[id]?.name ?? byId[id]?.name ?? "Unavailable food";
   const total = orderTotal(combos, priceOf);
   const unavailable = combos.some((c) => c.lines.some((l) => !kept[l.food_id] && !byId[l.food_id]?.is_active));
+  const activeIndex = Math.max(0, combos.length - 1);
+  const current = combos[activeIndex] || { lines: [] };
 
   const update = (index, lines) => {
     setError(null);
@@ -34,6 +41,33 @@ export default function CombinationBuilder({ foods, combos, onChange, onSubmit, 
       : [...lines, { food_id: food.id, quantity: 1 }]);
   };
 
+  const send = async (orderCombos) => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      await onSubmit(orderCombos);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+      setReview(false);
+    }
+  };
+
+  const saveCombination = () => {
+    const result = finishCombination(combos);
+    setError(result.error);
+    if (!result.error) onChange(result.combos);
+  };
+
+  const finalizeOrder = async () => {
+    if (submitting.current) return;
+    const result = combinationsToSubmit(combos);
+    const problem = result.error || (unavailable ? "Remove the food that is no longer available." : null);
+    setError(problem);
+    if (!problem) await send(result.combos);
+  };
+
   const openReview = () => {
     const problem = problems(combos) ||
       (unavailable ? "Remove the food that is no longer available." : null);
@@ -42,24 +76,43 @@ export default function CombinationBuilder({ foods, combos, onChange, onSubmit, 
   };
 
   const confirm = async () => {
-    setBusy(true);
-    try {
-      await onSubmit();
-    } finally {
-      setBusy(false);
-      setReview(false);
-    }
+    if (submitting.current) return;
+    await send(combos);
   };
 
   const picked = picking === null ? {} :
     Object.fromEntries(combos[picking].lines.map((l) => [l.food_id, l.quantity]));
+
+  if (mode === "create") {
+    return (
+      <div className="builder create-builder">
+        <div className="workflow-actions" aria-label="Combination controls">
+          <button type="button" className="btn primary" disabled={busy} onClick={saveCombination}>
+            Wolittii
+          </button>
+          <button type="button" className="btn gold" disabled={busy} onClick={finalizeOrder}>
+            {busy ? "Sending…" : "Ergi"}
+          </button>
+          {error && <p className="error workflow-error" role="alert">{error}</p>}
+        </div>
+        <div className="total-bar">
+          <span>Order total</span>
+          <strong data-testid="draft-total">{etb(total)}</strong>
+        </div>
+        <FoodPicker foods={foods.filter((f) => f.is_active)}
+                    counts={Object.fromEntries(current.lines.map((line) => [line.food_id, line.quantity]))}
+                    onPick={(food) => addFood(activeIndex, food)}
+                    compactOrderMenu />
+      </div>
+    );
+  }
 
   return (
     <div className="builder">
       {combos.map((combo, index) => (
         <section className="combo" key={index} aria-label={`Combination ${index + 1}`}>
           <header className="combo-head">
-            <h3>● Combination {index + 1}</h3>
+            <h3><span aria-hidden="true">•</span> Combination {index + 1}</h3>
             <strong>{etb(comboTotal(combo.lines, priceOf))}</strong>
           </header>
           {!combo.lines.length && <p className="muted">No food yet.</p>}
@@ -69,22 +122,28 @@ export default function CombinationBuilder({ foods, combos, onChange, onSubmit, 
             const ok = validQuantity(line.quantity);
             return (
               <div className="line" key={line.food_id}>
-                <div className="line-name">
-                  <strong>{nameOf(line.food_id)}</strong>
-                  <span className="muted">{etb(priceOf(line.food_id))} each</span>
+                <div className="line-main">
+                  <div className="line-name">
+                    <strong>{nameOf(line.food_id)}</strong>
+                    <span className="muted">{etb(priceOf(line.food_id))} each</span>
+                  </div>
+                  <strong className="line-total">{etb(lineTotal(priceOf(line.food_id), line.quantity))}</strong>
                 </div>
-                <div className="stepper">
-                  <button type="button" aria-label="Decrease" disabled={!ok || +line.quantity <= 1}
-                          onClick={() => set(+line.quantity - 1)}>−</button>
-                  <input inputMode="numeric" aria-label={`Quantity of ${nameOf(line.food_id)}`}
-                         className={ok ? "" : "invalid"} value={line.quantity}
-                         onFocus={(e) => e.target.select()} onChange={(e) => set(e.target.value)} />
-                  <button type="button" aria-label="Increase" disabled={+line.quantity >= MAX_QUANTITY}
-                          onClick={() => set((+line.quantity || 0) + 1)}>+</button>
+                <div className="line-controls">
+                  <div className="stepper">
+                    <button type="button" aria-label={`Decrease ${nameOf(line.food_id)}`}
+                            disabled={!ok || +line.quantity <= 1} onClick={() => set(+line.quantity - 1)}>−</button>
+                    <input inputMode="numeric" aria-label={`Quantity of ${nameOf(line.food_id)}`}
+                           className={ok ? "" : "invalid"} value={line.quantity}
+                           onFocus={(e) => e.target.select()} onChange={(e) => set(e.target.value)} />
+                    <button type="button" aria-label={`Increase ${nameOf(line.food_id)}`}
+                            disabled={+line.quantity >= MAX_QUANTITY}
+                            onClick={() => set((+line.quantity || 0) + 1)}>+</button>
+                  </div>
+                  <button type="button" className="btn ghost small danger-text remove-food"
+                          aria-label={`Remove ${nameOf(line.food_id)}`}
+                          onClick={() => update(index, combo.lines.filter((l) => l !== line))}>Remove</button>
                 </div>
-                <strong className="line-total">{etb(lineTotal(priceOf(line.food_id), line.quantity))}</strong>
-                <button type="button" className="btn ghost small danger-text"
-                        onClick={() => update(index, combo.lines.filter((l) => l !== line))}>Remove Food</button>
               </div>
             );
           })}

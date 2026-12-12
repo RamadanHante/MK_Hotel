@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Illustration of tomato egg">
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#b7824e"/><stop offset="1" stop-color="#503628"/></linearGradient><radialGradient id="glow"><stop stop-color="#eed0a0" stop-opacity=".72"/><stop offset="1" stop-color="#d6a86e" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="420" fill="url(#bg)"/><ellipse cx="320" cy="210" rx="305" ry="205" fill="url(#glow)"/>
+<g filter="drop-shadow(0 15px 11px #24170d88)"><ellipse cx="320" cy="221" rx="213" ry="153" fill="#fdf8ed" stroke="#e6d9c2" stroke-width="12"/><ellipse cx="320" cy="213" rx="183" ry="124" fill="#e9bc7b"/><ellipse cx="270" cy="187" rx="55" ry="39" fill="#fff2ce"/><circle cx="270" cy="187" r="20" fill="#efa928"/><ellipse cx="370" cy="233" rx="49" ry="35" fill="#fff2ce"/><circle cx="370" cy="233" r="18" fill="#efa928"/><circle cx="226" cy="239" r="18" fill="#cc4e32"/><circle cx="414" cy="170" r="18" fill="#ce5135"/><circle cx="321" cy="143" r="12" fill="#4e8645"/></g>
+<circle cx="60" cy="54" r="4" fill="#f7e4c1" opacity=".45"/><circle cx="582" cy="70" r="5" fill="#f7e4c1" opacity=".3"/><circle cx="72" cy="359" r="5" fill="#f7e4c1" opacity=".3"/><circle cx="570" cy="345" r="4" fill="#f7e4c1" opacity=".4"/>
+</svg>

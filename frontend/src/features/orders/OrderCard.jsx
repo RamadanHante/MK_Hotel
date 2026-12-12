@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Modal from "../../components/Modal.jsx";
 import { useApp } from "../../context/AppContext.jsx";
 import { useNow } from "../../hooks/useNow.js";
+import { combinationQuantity } from "../../utils/calc.js";
 import { dateTime, elapsed, etb } from "../../utils/format.js";
 
 export default function OrderCard({ order }) {
@@ -12,6 +13,7 @@ export default function OrderCard({ order }) {
   const [deleting, setDeleting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showAllCombinations, setShowAllCombinations] = useState(false);
 
   const deleted = !!order.deleted_at;
   const expired = user.role !== "admin" && now >= Date.parse(order.editable_until);
@@ -21,6 +23,9 @@ export default function OrderCard({ order }) {
     : null;
   const waiting = pending.some((op) => op.orderId === order.id && op.status !== "failed");
   const timer = elapsed((deleted ? Date.parse(order.deleted_at) : now) - Date.parse(order.created_at));
+  const hasHiddenCombinations = order.combinations.length > 3 && !showAllCombinations;
+  const visibleCombinations = hasHiddenCombinations ? order.combinations.slice(0, 2) : order.combinations;
+  const hiddenCount = order.combinations.length - visibleCombinations.length;
 
   const act = async (type, details) => {
     setBusy(true);
@@ -31,51 +36,71 @@ export default function OrderCard({ order }) {
   return (
     <article className={`order ${order.status} ${deleted ? "deleted" : ""}`} data-testid={`order-${order.number}`}>
       <header className="order-head">
-        <Link to={`/orders/${order.id}`} className="order-label">{order.label}</Link>
-        <span className={`badge ${deleted ? "void" : order.status}`}>
-          {deleted ? "✕ Deleted" : order.status === "approved" ? "✓ Approved" : "◷ Pending"}
-        </span>
-        <span className="timer" title="Time since the order was created">⏱ {timer}</span>
-      </header>
-
-      {order.combinations.map((c) => (
-        <div className="order-combo" key={c.number}>
-          <p className="combo-text">● {c.items.map((i) => `${i.quantity} ${i.name}`).join(" + ")}</p>
-          <ul>
-            {c.items.map((i) => (
-              <li className="split" key={i.food_id}>
-                <span>{i.quantity} × {i.name} @ {etb(i.unit_price)}</span><span>{etb(i.subtotal)}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="split subtotal"><span>Subtotal</span><span>{etb(c.subtotal)}</span></div>
-        </div>
-      ))}
-
-      <div className="total-bar"><span>Total</span><strong>{etb(order.total)}</strong></div>
-      <p className="meta">Created by: <strong>{order.creator}</strong> · {dateTime(order.created_at)}</p>
-      {order.approvals.map((a) => (
-        <p className="meta approval" key={a.username}>Approved by: <strong>{a.username}</strong> · Approved at: {dateTime(a.approved_at)}</p>
-      ))}
-      {deleted && (
-        <p className="meta">Deleted by: <strong>{order.deleted_by}</strong> · {dateTime(order.deleted_at)}
-          {order.delete_reason ? ` · Reason: ${order.delete_reason}` : ""}</p>
-      )}
-      {waiting && <p className="notice">A change to this order is waiting to be sent.</p>}
-
-      {!deleted && (
-        <div className="row">
-          {order.can_approve && (
-            <button className="btn green" disabled={busy || waiting}
+        <Link to={`/orders/${order.id}`} className="order-number-badge"
+              aria-label={`Order ${order.number}`}>{order.number}</Link>
+        <div className="order-actions">
+          {!deleted && order.can_approve && (
+            <button className="btn approve" disabled={busy || waiting}
                     onClick={() => act("approve", { version: order.version })}>✓ Approve</button>
           )}
-          <button className="btn primary" disabled={!allowed || busy || waiting}
-                  onClick={() => navigate(`/orders/${order.id}/edit`)}>Edit</button>
-          <button className="btn danger" disabled={!allowed || busy || waiting}
-                  onClick={() => setDeleting(true)}>Delete</button>
+          {!deleted && order.status === "approved" && (
+            <span className="badge approved">✓ Approved</span>
+          )}
+          {!deleted && (
+            <>
+              <button className="btn edit-order" disabled={!allowed || busy || waiting}
+                      onClick={() => navigate(`/orders/${order.id}/edit`)}>✎ Edit</button>
+              <button className="btn delete-order" disabled={!allowed || busy || waiting}
+                      onClick={() => setDeleting(true)}>▤ Delete</button>
+            </>
+          )}
+          {deleted && <span className="badge void">Deleted</span>}
         </div>
+      </header>
+
+      <div className="order-combinations">
+        <div className="combination-counts" aria-label="Food quantities per combination">
+          {visibleCombinations.map((c) => (
+            <span className="combination-count" key={c.number}
+                  aria-label={`${combinationQuantity(c.items)} foods in combination ${c.number}`}>
+              {combinationQuantity(c.items)}
+            </span>
+          ))}
+        </div>
+        {visibleCombinations.map((c) => (
+          <p className="combo-items" key={c.number}>
+            <span className="combo-bullet" aria-hidden="true">●</span>
+            <span>{c.items.map((i) => `${i.quantity} ${i.name}`).join(" + ")}</span>
+          </p>
+        ))}
+      </div>
+      {order.combinations.length > 3 && (
+        <button type="button" className="expand-combinations"
+                aria-expanded={!hasHiddenCombinations}
+                onClick={() => setShowAllCombinations((value) => !value)}>
+          {hasHiddenCombinations ? `Show ${hiddenCount} more combinations` : "Show fewer combinations"}
+        </button>
       )}
-      {why && <p className="why">{why}</p>}
+
+      <footer className="order-footer">
+        <div className="order-footer-total">
+          <strong className="order-total-price">{etb(order.total)}</strong>
+        </div>
+        <span className="timer-pill" title={`Created at ${dateTime(order.created_at)}`}>◷ {timer}</span>
+        <span className="order-creator" title={`Created at ${dateTime(order.created_at)}`}>
+          <span aria-hidden="true">♙</span> Sent by: <strong>{order.creator}</strong>
+        </span>
+        {order.approvals.map((a) => (
+          <p className="meta approval" key={a.username}>Approved by: <strong>{a.username}</strong> · Approved at: {dateTime(a.approved_at)}</p>
+        ))}
+        {deleted && (
+          <p className="meta">Deleted by: <strong>{order.deleted_by}</strong> · {dateTime(order.deleted_at)}
+            {order.delete_reason ? ` · Reason: ${order.delete_reason}` : ""}</p>
+        )}
+        {waiting && <p className="notice">A change to this order is waiting to be sent.</p>}
+
+        {why && <p className="why">{why}</p>}
+      </footer>
 
       {deleting && (
         <Modal title={`Delete ${order.label}?`} onClose={() => setDeleting(false)}

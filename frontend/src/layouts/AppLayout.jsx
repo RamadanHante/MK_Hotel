@@ -14,13 +14,20 @@ export default function AppLayout() {
   return (
     <>
       <header className="topbar">
-        <div className="brand"><span className="monogram">MK</span>
-          <div><strong>Metama Keenyaa Hotel</strong><small>MK Hotel ordering</small></div>
+        <div className="topbar-main">
+          <div className="brand">
+            <span className="monogram">MK</span>
+            <div className="brand-copy"><strong>Metama Keenyaa Hotel</strong><small>Food ordering</small></div>
+          </div>
+          <div className="topbar-tools">
+            <span className={`conn ${connection[0]}`} role="status">{connection[1]}</span>
+            <div className="who"><strong>{user.username}</strong><small>{admin ? "Administrator" : "Staff"}</small></div>
+            <button className="btn ghost small light" onClick={logout}>Logout</button>
+          </div>
         </div>
-        <span className={`conn ${connection[0]}`} role="status">{connection[1]}</span>
-        <div className="who"><strong>{user.username}</strong><small>{admin ? "Administrator" : "Staff"}</small></div>
-        <button className="btn ghost small light" onClick={logout}>Logout</button>
-        <nav>{links.map(([to, text]) => <NavLink key={to} to={to} end={to === "/" || to === "/admin"}>{text}</NavLink>)}</nav>
+        <nav className="app-nav" aria-label="Main navigation">
+          {links.map(([to, text]) => <NavLink key={to} to={to} end={to === "/" || to === "/admin"}>{text}</NavLink>)}
+        </nav>
       </header>
       {!online && (
         <div className="offline-banner" role="alert">

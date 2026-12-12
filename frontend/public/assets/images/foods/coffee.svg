@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Illustration of coffee">
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#b7824e"/><stop offset="1" stop-color="#503628"/></linearGradient><radialGradient id="glow"><stop stop-color="#eed0a0" stop-opacity=".72"/><stop offset="1" stop-color="#d6a86e" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="420" fill="url(#bg)"/><ellipse cx="320" cy="210" rx="305" ry="205" fill="url(#glow)"/>
+<g filter="drop-shadow(0 15px 11px #24170d88)"><ellipse cx="320" cy="219" rx="115" ry="109" fill="#fff9eb" stroke="#e8dcc5" stroke-width="10"/><ellipse cx="320" cy="206" rx="83" ry="77" fill="#56301f"/><path d="M410 190 C474 174 482 266 411 253" fill="none" stroke="#fff9eb" stroke-width="22"/><ellipse cx="320" cy="206" rx="36" ry="14" fill="#fff" opacity=".22"/><text x="320" y="330" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" fill="#fff2d6">BUNA</text></g>
+<circle cx="60" cy="54" r="4" fill="#f7e4c1" opacity=".45"/><circle cx="582" cy="70" r="5" fill="#f7e4c1" opacity=".3"/><circle cx="72" cy="359" r="5" fill="#f7e4c1" opacity=".3"/><circle cx="570" cy="345" r="4" fill="#f7e4c1" opacity=".4"/>
+</svg>
