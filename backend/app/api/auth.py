@@ -58,8 +58,18 @@ def login(data: LoginIn, request: Request, response: Response, db: Session = Dep
                        expires_at=func.now() + timedelta(hours=settings.session_hours)))
     audit.record(db, user, "auth.login", "user", user.id)
     db.commit()
-    response.set_cookie(COOKIE_NAME, token, max_age=settings.session_hours * 3600, httponly=True,
-                        samesite="lax", secure=settings.cookie_secure, path="/")
+    # The frontend and API are hosted on different Render subdomains. Use a
+    # cross-origin cookie configuration so credentialed fetch/WebSocket requests
+    # can send the session cookie over HTTPS.
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        max_age=settings.session_hours * 3600,
+        httponly=True,
+        samesite="none",
+        secure=settings.cookie_secure,
+        path="/",
+    )
     return public(user)
 
 
@@ -73,7 +83,14 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
             db.delete(session)
             db.commit()
         disconnect(token_hash=hash_token(token))
-    response.delete_cookie(COOKIE_NAME, path="/")
+    settings = get_settings()
+    response.delete_cookie(
+        COOKIE_NAME,
+        path="/",
+        secure=settings.cookie_secure,
+        httponly=True,
+        samesite="none",
+    )
     return {"ok": True}
 
 

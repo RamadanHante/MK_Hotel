@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     database_url: str
     secret_key: str = Field(min_length=32)
     cors_origins: str = "http://localhost:5173"
-    cookie_secure: bool = False
+    cookie_secure: bool = True
     session_hours: int = 16
     report_timezone: str = "Africa/Addis_Ababa"
     reset_approval_on_edit: bool = True

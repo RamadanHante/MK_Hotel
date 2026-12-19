@@ -84,6 +84,23 @@ You can also set different initial passwords in `.env` (`SEED_PASSWORD_...`) bef
 
 ---
 
+
+### Render deployment note (important for login sessions)
+
+The frontend and API use separate Render subdomains. In the backend Render service,
+set these environment variables:
+
+- `CORS_ORIGINS=https://<your-frontend-service>.onrender.com`
+- `COOKIE_SECURE=true`
+- `DATABASE_URL` = your Render PostgreSQL internal connection URL
+- `SECRET_KEY` = a strong random secret (at least 32 characters)
+
+The API sets the login session as an HttpOnly `SameSite=None; Secure` cookie.
+The frontend API client must keep `credentials: "include"` enabled. Do not add a
+Bearer token header: this project authenticates with the `mk_session` cookie.
+
+For local HTTP development, keep `COOKIE_SECURE=false` in `backend/.env`.
+
 ## 3. Features
 
 - Login, logout, server-side sessions in an HttpOnly cookie, login rate limit, two roles.
