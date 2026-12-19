@@ -26,8 +26,10 @@ class ConnectionManager:
         except Exception:
             self.remove(ws)
 
-    async def broadcast(self, event: dict):
-        await asyncio.gather(*(self._send(ws, event) for ws in list(self.connections)))
+    async def broadcast(self, event: dict, exclude_username: str | None = None):
+        recipients = [ws for ws, (username, _) in list(self.connections.items())
+                      if username != exclude_username]
+        await asyncio.gather(*(self._send(ws, event) for ws in recipients))
 
     async def close_where(self, *, username: str | None = None, token_hash: str | None = None):
         for ws, (user, token) in list(self.connections.items()):
@@ -42,9 +44,9 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
-def publish(event_type: str, **data):
+def publish(event_type: str, *, exclude_username: str | None = None, **data):
     """Call from a normal (threaded) endpoint AFTER the database commit."""
-    from_thread.run(manager.broadcast, {"type": event_type, **data})
+    from_thread.run(manager.broadcast, {"type": event_type, **data}, exclude_username)
 
 
 def disconnect(**who):

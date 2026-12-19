@@ -3,6 +3,7 @@ import { useApi } from "../../hooks/useApi.js";
 import { query } from "../../services/api.js";
 import Pager from "../../components/Pager.jsx";
 import ActivityList from "./ActivityList.jsx";
+import { displayName } from "../../utils/displayName.js";
 
 export default function ActivityPage() {
   const [tab, setTab] = useState("activities");
@@ -23,7 +24,7 @@ export default function ActivityPage() {
       {tab === "activities" && (
         <label>User<select value={username} onChange={(e) => { setUsername(e.target.value); setPage(1); }}>
           <option value="">All users</option>
-          {["MKHotelA", "MKHotelB", "MKHotelC", "MKHotelD"].map((u) => <option key={u}>{u}</option>)}
+          {["MKHotelA", "MKHotelB", "MKHotelC", "MKHotelD"].map((u) => <option key={u} value={u}>{displayName(u)}</option>)}
         </select></label>
       )}
       {error && <p className="error">{error}</p>}

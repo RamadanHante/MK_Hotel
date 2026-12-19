@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useApp } from "../context/AppContext.jsx";
+import { displayName } from "../utils/displayName.js";
 
 export default function AppLayout() {
   const { user, online, live, pending, logout, toasts } = useApp();
@@ -21,7 +22,7 @@ export default function AppLayout() {
           </div>
           <div className="topbar-tools">
             <span className={`conn ${connection[0]}`} role="status">{connection[1]}</span>
-            <div className="who"><strong>{user.username}</strong><small>{admin ? "Administrator" : "Staff"}</small></div>
+            <div className="who"><strong>{displayName(user.username)}</strong><small>{admin ? "Administrator" : "Staff"}</small></div>
             <button className="btn ghost small light" onClick={logout}>Logout</button>
           </div>
         </div>

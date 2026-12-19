@@ -739,3 +739,15 @@ th, td { padding: 11px 12px; border-bottom-color: #eee5d7; }
   .create-builder .total-bar { min-height: 48px; margin-bottom: 8px; padding: 10px 12px; }
   .create-builder .food-categories { margin-bottom: 8px; }
 }
+
+
+/* Order item names followed by large, bold red quantities. */
+.combo-items .combo-item { display: inline; }
+.combo-items .combo-item-name { font-weight: 600; }
+.combo-items .combo-item-quantity {
+  color: #c62828;
+  font-size: 1.9em;
+  font-weight: 900;
+  line-height: 1;
+  vertical-align: -0.08em;
+}

@@ -1,4 +1,5 @@
 import { dateTime } from "../../utils/format.js";
+import { displayName } from "../../utils/displayName.js";
 
 export const actionText = (action) => action.replace(/[._]/g, " ");
 
@@ -9,7 +10,7 @@ export default function ActivityList({ items, details }) {
       {items.map((a) => (
         <li key={a.id}>
           <div className="split">
-            <span><strong>{a.username}</strong> · {actionText(a.action)}{a.target ? ` · ${a.target}` : ""}</span>
+            <span><strong>{displayName(a.username)}</strong> · {actionText(a.action)}{a.target ? ` · ${a.target}` : ""}</span>
             <span className="muted">{dateTime(a.created_at)}</span>
           </div>
           {details && (a.previous_data || a.new_data || a.meta) && (

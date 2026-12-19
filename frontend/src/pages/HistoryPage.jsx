@@ -3,6 +3,7 @@ import { useApp } from "../context/AppContext.jsx";
 import { useOrders } from "../hooks/useOrders.js";
 import OrderCard from "../features/orders/OrderCard.jsx";
 import Pager from "../components/Pager.jsx";
+import { displayName } from "../utils/displayName.js";
 
 const blank = { view: "history", number: "", creator: "", status: "", date_from: "", date_to: "" };
 
@@ -25,7 +26,7 @@ export default function HistoryPage() {
             onChange={(e) => { setFilters({ ...filters, number: e.target.value.replace(/\D/g, "").slice(0, 12) }); setPage(1); }} /></label>
           <label>Creator<select {...field("creator")}>
             <option value="">All</option>
-            {["MKHotelA", "MKHotelB", "MKHotelC", "MKHotelD"].map((u) => <option key={u}>{u}</option>)}
+            {["MKHotelA", "MKHotelB", "MKHotelC", "MKHotelD"].map((u) => <option key={u} value={u}>{displayName(u)}</option>)}
           </select></label>
           <label>Status<select {...field("status")}>
             <option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option>

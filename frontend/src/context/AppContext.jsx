@@ -16,6 +16,8 @@ export function AppProvider({ children }) {
   const [ordersTick, setOrdersTick] = useState(0);
   const [toasts, setToasts] = useState([]);
   const userRef = useRef(null);
+  const audioContextRef = useRef(null);
+  const lastOrderSoundRef = useRef(0);
   userRef.current = user;
 
   const notify = useCallback((message, type = "success") => {
@@ -173,11 +175,59 @@ export function AppProvider({ children }) {
     };
   }, [sync]);
 
+  // Browsers require a user gesture before playing audio. Unlock once while signed in.
+  useEffect(() => {
+    if (!user) return undefined;
+    const unlock = () => {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioContextRef.current) audioContextRef.current = new AudioContextClass();
+      if (audioContextRef.current.state === "suspended") audioContextRef.current.resume().catch(() => {});
+    };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [user]);
+
+  const playNewOrderSound = useCallback(() => {
+    const ctx = audioContextRef.current;
+    if (!ctx || ctx.state !== "running") return;
+    const now = ctx.currentTime;
+    // Three clear, high-volume tones; no external audio asset required.
+    [880, 1175, 1480].forEach((frequency, index) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + index * 0.19;
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.32, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.17);
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.18);
+    });
+  }, []);
+
   const live = useRealtime(user, {
     onConnected: () => { setOnline(true); setOrdersTick((n) => n + 1); loadFoods(); sync(); },
     onEvent: (event) => {
       if (event.type === "menu.updated") loadFoods();
-      else if (event.type.startsWith("order.")) setOrdersTick((n) => n + 1);
+      else if (event.type.startsWith("order.")) {
+        setOrdersTick((n) => n + 1);
+        if (event.type === "order.created" && event.sender !== userRef.current?.username) {
+          const now = Date.now();
+          if (now - lastOrderSoundRef.current > 1200) {
+            lastOrderSoundRef.current = now;
+            playNewOrderSound();
+            notify("A new order has been sent.", "success");
+          }
+        }
+      }
     },
     onRejected: () => api("/api/auth/me").catch((e) => e.status === 401 && signedOut()),
   });

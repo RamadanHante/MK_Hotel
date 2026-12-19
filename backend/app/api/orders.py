@@ -54,7 +54,7 @@ def create_order(data: OrderCreateIn, response: Response,
                  user: User = Depends(current_user), db: Session = Depends(get_db)):
     order, created = service.create(db, user, data, idempotency_key)
     if created:
-        publish("order.created", id=order.id)
+        publish("order.created", id=order.id, sender=user.username, exclude_username=user.username)
     else:
         response.status_code = 200
     return service.serialize(order, user, service.db_now(db))

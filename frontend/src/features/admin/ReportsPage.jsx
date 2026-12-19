@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApi } from "../../hooks/useApi.js";
 import { query } from "../../services/api.js";
 import { etb } from "../../utils/format.js";
+import { displayName } from "../../utils/displayName.js";
 import Stats from "./Stats.jsx";
 
 function Table({ head, rows }) {
@@ -54,7 +55,7 @@ export default function ReportsPage() {
         </section>
         <section className="panel">
           <h2>Orders by user</h2>
-          <Table head={["User", "Orders", "Sales"]} rows={sales.data.by_user.map((u) => [u.username, u.orders, etb(u.sales)])} />
+          <Table head={["User", "Orders", "Sales"]} rows={sales.data.by_user.map((u) => [displayName(u.username), u.orders, etb(u.sales)])} />
         </section>
       </>}
     </>

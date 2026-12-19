@@ -5,6 +5,7 @@ import { useApp } from "../../context/AppContext.jsx";
 import { useNow } from "../../hooks/useNow.js";
 import { combinationQuantity } from "../../utils/calc.js";
 import { dateTime, elapsed, etb } from "../../utils/format.js";
+import { displayName } from "../../utils/displayName.js";
 
 export default function OrderCard({ order }) {
   const { user, submit, pending } = useApp();
@@ -70,7 +71,12 @@ export default function OrderCard({ order }) {
         {visibleCombinations.map((c) => (
           <p className="combo-items" key={c.number}>
             <span className="combo-bullet" aria-hidden="true">●</span>
-            <span>{c.items.map((i) => `${i.quantity} ${i.name}`).join(" + ")}</span>
+            <span>{c.items.map((i, index) => (
+              <span className="combo-item" key={`${c.number}-${i.name}-${index}`}>
+                <span className="combo-item-name">{i.name}</span>{" "}
+                <strong className="combo-item-quantity">{i.quantity}</strong>
+              </span>
+            )).reduce((parts, item, index) => index ? [...parts, " + ", item] : [item], [])}</span>
           </p>
         ))}
       </div>
@@ -88,13 +94,13 @@ export default function OrderCard({ order }) {
         </div>
         <span className="timer-pill" title={`Created at ${dateTime(order.created_at)}`}>◷ {timer}</span>
         <span className="order-creator" title={`Created at ${dateTime(order.created_at)}`}>
-          <span aria-hidden="true">♙</span> Sent by: <strong>{order.creator}</strong>
+          <span aria-hidden="true">♙</span> Sent by: <strong>{displayName(order.creator)}</strong>
         </span>
         {order.approvals.map((a) => (
-          <p className="meta approval" key={a.username}>Approved by: <strong>{a.username}</strong> · Approved at: {dateTime(a.approved_at)}</p>
+          <p className="meta approval" key={a.username}>Approved by: <strong>{displayName(a.username)}</strong> · Approved at: {dateTime(a.approved_at)}</p>
         ))}
         {deleted && (
-          <p className="meta">Deleted by: <strong>{order.deleted_by}</strong> · {dateTime(order.deleted_at)}
+          <p className="meta">Deleted by: <strong>{displayName(order.deleted_by)}</strong> · {dateTime(order.deleted_at)}
             {order.delete_reason ? ` · Reason: ${order.delete_reason}` : ""}</p>
         )}
         {waiting && <p className="notice">A change to this order is waiting to be sent.</p>}
