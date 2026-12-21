@@ -50,3 +50,8 @@ class OrderUpdateIn(OrderCreateIn):
 class OrderDeleteIn(Strict):
     version: int = Field(ge=1)
     reason: str | None = Field(default=None, max_length=300)
+
+
+class HistoryPurgeIn(Strict):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+    confirmation_key: str = Field(default="", max_length=200)

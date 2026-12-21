@@ -235,9 +235,14 @@ export function AppProvider({ children }) {
   // Coming back online: refresh even if the socket is still reconnecting.
   useEffect(() => { if (online) setOrdersTick((n) => n + 1); }, [online]);
 
+  const refreshOrders = useCallback(() => {
+    kv.del("active-orders").catch(() => {});
+    setOrdersTick((n) => n + 1);
+  }, []);
+
   const value = {
     user, booting, online, live, foods, pending, ordersTick, toasts,
-    login, logout, submit, discard, notify, signedOut, loadFoods,
+    login, logout, submit, discard, notify, signedOut, loadFoods, refreshOrders,
   };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

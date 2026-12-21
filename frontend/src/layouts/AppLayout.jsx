@@ -8,7 +8,8 @@ export default function AppLayout() {
   const links = [
     ["/", "Orders"], ["/menu", "Menu"], ["/history", "History"],
     ...(admin ? [["/admin", "Dashboard"], ["/admin/foods", "Food"], ["/admin/reports", "Reports"],
-      ["/admin/activity", "Activity"], ["/admin/users", "Accounts"]] : []),
+      ["/admin/activity", "Activity"], ["/admin/users", "Accounts"],
+      ["/admin/data-management", "Data Management"]] : []),
     ["/account", "My account"],
   ];
   const connection = !online ? ["off", "Offline"] : live ? ["on", "Online · live"] : ["wait", "Reconnecting…"];

@@ -1,19 +1,21 @@
 from datetime import date
+import hmac
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import admin_user
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import hash_password
 from app.database.session import get_db
 from app.models.entities import AuditLog, User, UserSession
 from app.repositories import orders as repo
-from app.schemas.api import AdminUserUpdateIn
+from app.schemas.api import AdminUserUpdateIn, HistoryPurgeIn
 from app.services import audit, orders, reports
 from app.utils.common import iso
-from app.websocket.manager import disconnect, manager
+from app.websocket.manager import disconnect, manager, publish
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_user)])
 
@@ -108,3 +110,37 @@ def update_user(user_id: int, data: AdminUserUpdateIn, admin: User = Depends(adm
         db.commit()
         disconnect(username=target.username)
     return {"ok": True}
+
+
+def _verify_history_purge_key(provided: str) -> None:
+    expected = get_settings().history_purge_key
+    if not expected:
+        raise AppError(503, "purge_key_not_configured",
+                       "Permanent history purge is not configured on the server.")
+    if not provided or not hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8")):
+        raise AppError(403, "invalid_purge_key", "The confirmation key is incorrect.")
+
+
+@router.post("/orders/reset")
+def reset_orders(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    result = orders.delete_all_and_reset(db, admin)
+    publish("order.reset")
+    return {
+        "ok": True,
+        **result,
+        "message": "All orders have been deleted and order numbering was reset. "
+                   "The next order will be AJAJA 1. Audit history has been preserved.",
+    }
+
+
+@router.post("/orders/purge-history")
+def purge_order_history(data: HistoryPurgeIn, db: Session = Depends(get_db)):
+    _verify_history_purge_key(data.confirmation_key)
+    result = orders.purge_all_history(db)
+    publish("order.history_purged")
+    return {
+        "ok": True,
+        **result,
+        "message": "All orders and order history have been permanently deleted "
+                   "and order numbering was reset. The next order will be AJAJA 1.",
+    }

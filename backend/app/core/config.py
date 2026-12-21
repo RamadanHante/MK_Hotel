@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     reset_approval_on_edit: bool = True
     frontend_dist: str = ""
     max_body_bytes: int = 64 * 1024
+    history_purge_key: str = ""
 
     seed_password_mkhotela: str = "MKHotel2250"
     seed_password_mkhotelb: str = "12345678u1"

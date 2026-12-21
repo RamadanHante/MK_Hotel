@@ -47,7 +47,7 @@ def test_websocket_events_reach_other_users(users, food):
     with users["C"].websocket_connect("/api/ws") as ws:
         assert ws.receive_json()["type"] == "connected"
         order = new_order(users["B"], food).json()
-        assert ws.receive_json() == {"type": "order.created", "id": order["id"]}
+        assert ws.receive_json() == {"type": "order.created", "id": order["id"], "sender": "MKHotelB"}
         users["D"].post(f"/api/orders/{order['id']}/approve")
         assert ws.receive_json()["type"] == "order.approved"
         fresh = users["B"].get(f"/api/orders/{order['id']}").json()
@@ -65,3 +65,4 @@ def test_websocket_requires_login_and_known_origin(users, client_for):
         with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect("/api/ws", headers=headers) as ws:
                 ws.receive_json()
+

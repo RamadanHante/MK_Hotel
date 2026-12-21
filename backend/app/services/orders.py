@@ -4,14 +4,14 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete as sql_delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models.entities import (
-    Approval, FoodItem, IdempotencyKey, Order, OrderCombination, OrderCounter, OrderItem, User,
+    Approval, AuditLog, FoodItem, IdempotencyKey, Order, OrderCombination, OrderCounter, OrderItem, User,
 )
 from app.repositories import orders as repo
 from app.schemas.api import CombinationIn, OrderCreateIn, OrderDeleteIn, OrderUpdateIn
@@ -19,6 +19,7 @@ from app.services import audit
 from app.utils.common import iso, label, money
 
 EDIT_WINDOW = timedelta(minutes=30)
+ORDER_MAINTENANCE_LOCK_ID = 727275
 
 
 def db_now(db: Session):
@@ -119,6 +120,8 @@ def _build_combinations(db: Session, combos: list[CombinationIn],
 
 def create(db: Session, user: User, data: OrderCreateIn, key: str) -> tuple[Order, bool]:
     """Returns (order, created). A retried request with the same key returns the first order."""
+    # Shared lock lets concurrent orders run in parallel while blocking bulk reset/purge.
+    db.execute(select(func.pg_advisory_xact_lock_shared(ORDER_MAINTENANCE_LOCK_ID)))
     digest = hashlib.sha256(json.dumps(data.model_dump(), sort_keys=True).encode()).hexdigest()
     # A concurrent request with the same key waits here until the first one commits.
     claimed = db.execute(insert(IdempotencyKey).values(user_id=user.id, key=key, request_hash=digest)
@@ -147,6 +150,7 @@ def create(db: Session, user: User, data: OrderCreateIn, key: str) -> tuple[Orde
 
 
 def _locked(db: Session, order_id: int) -> Order:
+    db.execute(select(func.pg_advisory_xact_lock_shared(ORDER_MAINTENANCE_LOCK_ID)))
     order = repo.get(db, order_id, lock=True)
     if order is None or order.deleted_at:
         raise AppError(404, "order_not_found", "This order no longer exists.")
@@ -216,3 +220,66 @@ def approve(db: Session, user: User, order_id: int, version: int | None) -> tupl
                  {"status": "approved"}, {"label": label(order.sequential_order_number)})
     db.commit()
     return repo.get(db, order.id), True
+
+
+def _clear_orders_and_reset_counter(db: Session) -> tuple[int, int]:
+    """Delete all orders, dependents and idempotency keys, then reset the order counter to 0."""
+    counter = db.scalar(select(OrderCounter).where(OrderCounter.id == 1).with_for_update())
+    if counter is None:
+        counter = OrderCounter(id=1, last_number=0)
+        db.add(counter)
+        db.flush()
+    previous_last_number = counter.last_number
+    deleted_orders = db.scalar(select(func.count(Order.id))) or 0
+    db.execute(sql_delete(OrderItem))
+    db.execute(sql_delete(OrderCombination))
+    db.execute(sql_delete(Approval))
+    db.execute(sql_delete(IdempotencyKey))
+    db.execute(sql_delete(Order))
+    counter.last_number = 0
+    return deleted_orders, previous_last_number
+
+
+def delete_all_and_reset(db: Session, admin: User) -> dict:
+    """Atomically delete all orders and reset numbering to 0 while preserving order audit history."""
+    try:
+        db.execute(select(func.pg_advisory_xact_lock(ORDER_MAINTENANCE_LOCK_ID)))
+        deleted_orders, previous_last_number = _clear_orders_and_reset_counter(db)
+        audit.record(
+            db, admin, "orders.reset", "order", None,
+            previous={"deleted_orders": deleted_orders, "last_number": previous_last_number},
+            new={"last_number": 0},
+            meta={"label": f"All orders ({deleted_orders})"},
+        )
+        db.commit()
+        return {
+            "deleted_orders": deleted_orders,
+            "previous_last_number": previous_last_number,
+            "last_number": 0,
+        }
+    except Exception:
+        db.rollback()
+        raise
+
+
+def purge_all_history(db: Session) -> dict:
+    """Atomically delete all orders, order-related audit history, and reset numbering to 0."""
+    try:
+        db.execute(select(func.pg_advisory_xact_lock(ORDER_MAINTENANCE_LOCK_ID)))
+        deleted_orders, previous_last_number = _clear_orders_and_reset_counter(db)
+        db.execute(text("SET LOCAL app.allow_audit_purge = 'true'"))
+        deleted_audit_logs = db.execute(
+            sql_delete(AuditLog).where(
+                or_(AuditLog.entity_type == "order", AuditLog.action.like("order.%"))
+            )
+        ).rowcount or 0
+        db.commit()
+        return {
+            "deleted_orders": deleted_orders,
+            "deleted_audit_logs": deleted_audit_logs,
+            "previous_last_number": previous_last_number,
+            "last_number": 0,
+        }
+    except Exception:
+        db.rollback()
+        raise

@@ -13,6 +13,7 @@ import FoodsPage from "./features/admin/FoodsPage.jsx";
 import ReportsPage from "./features/admin/ReportsPage.jsx";
 import ActivityPage from "./features/admin/ActivityPage.jsx";
 import UsersPage from "./features/admin/UsersPage.jsx";
+import DataManagementPage from "./features/admin/DataManagementPage.jsx";
 
 const adminOnly = (user, page) => (user.role === "admin" ? page : <Navigate to="/" replace />);
 
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/admin/reports" element={adminOnly(user, <ReportsPage />)} />
         <Route path="/admin/activity" element={adminOnly(user, <ActivityPage />)} />
         <Route path="/admin/users" element={adminOnly(user, <UsersPage />)} />
+        <Route path="/admin/data-management" element={adminOnly(user, <DataManagementPage />)} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
