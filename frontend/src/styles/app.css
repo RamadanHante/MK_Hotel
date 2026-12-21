@@ -730,8 +730,8 @@ th, td { padding: 11px 12px; border-bottom-color: #eee5d7; }
 }
 @media (max-width: 560px) {
   .create-order-panel {
-    height: calc(100dvh - 220px);
-    max-height: calc(100dvh - 220px);
+    height: calc(100dvh - 174px);
+    max-height: calc(100dvh - 174px);
     min-height: 300px;
     padding: 12px;
   }
