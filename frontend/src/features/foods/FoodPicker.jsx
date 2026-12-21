@@ -67,7 +67,7 @@ export default function FoodPicker({
                   onClick={() => setCategory(c)}>{c || "All"}</button>
         ))}
       </div>
-      <div className="food-grid">
+      <div className={`food-grid ${compactOrderMenu ? "create-food-grid" : ""}`}>
         {shown.map((f) => (
           <Tile key={f.id} className={`food-tile ${onPick ? "selectable" : ""}`}
                 style={{ backgroundImage: `linear-gradient(180deg, rgba(22, 16, 11, .05) 10%, rgba(22, 16, 11, .84) 100%), url("${foodImage(f)}")` }}

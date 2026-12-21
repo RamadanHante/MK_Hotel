@@ -751,3 +751,9 @@ th, td { padding: 11px 12px; border-bottom-color: #eee5d7; }
   line-height: 1;
   vertical-align: -0.08em;
 }
+
+.create-builder .create-food-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
